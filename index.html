@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>booktracking</title>
+    
+
+  </head>
+    
+  <body>
+  <html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Online Library Borrowing System</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:white; margin:0; padding:20px; }
+    .container { max-width:1000px; margin:0 auto; background:#04ccab; padding:20px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.07); }
+    h1 { margin-top:0; text-align:center; color:white; }
+    .hidden { display:none; }
+    input, button, select { padding:10px; margin:6px 0; border-radius:6px; border:1px solid #d0d7de; width:100%; box-sizing:border-box; }
+    button { background:#2b8cff; color:white; border:none; cursor:pointer; }
+    .row { display:flex; gap:10px; }
+    .row input, .row select { flex:1; width:auto; }
+    .book, .student, .report { display:flex; justify-content:space-between; align-items:center; padding:10px; border:1px solid #eee; border-radius:8px; margin-bottom:8px; }
+    .actions button { margin-left:6px; padding:6px 10px; font-size:13px; }
+    label { font-weight:600; color:pink; }
+    .smallBtn { width:auto; display:inline-block; padding:8px 12px; }
+    .tabs { display:flex; gap:10px; margin-bottom:10px; }
+    .tabs button { flex:1; padding:10px; border-radius:6px; background:#ecf0f1; color:red; }
+    .tabs button.active { background:green; color:white; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:left; }
+    th { background:#f0f2f5; }
+    .muted { color:red; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📚 BookTrack Monitoring System</h1>
+
+    <!-- LOGIN -->
+    <div id="loginSection">
+      <h2>Login</h2>
+      <input id="login-username" type="text" placeholder="Username">
+      <input id="login-password" type="password" placeholder="Password">
+      <button onclick="login()">Login</button>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="adminPanel" class="hidden">
+      <h2>Admin Panel</h2>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="smallBtn" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- ADDED: Admin Statistics -->
+      <div id="adminStats" style="background:#fff;padding:10px;border-radius:6px;margin-bottom:10px;">
+        <strong>Total Books:</strong> <span id="totalBooks">0</span> |
+        <strong>Borrowed:</strong> <span id="borrowedBooks">0</span>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Admin tabs">
+        <button id="tabBooks" class="active" onclick="showTab('booksTab')">📖 Books</button>
+        <button id="tabStudents" onclick="showTab('studentsTab')">👩‍🎓 Students</button>
+        <button id="tabReports" onclick="showTab('reportsTab')">📊 Reports</button>
+      </div>
+
+      <!-- BOOKS TAB -->
+      <div id="booksTab">
+        <h3>Manage Books</h3>
+        <div class="row">
+          <input id="book-title" placeholder="Book title">
+          <input id="book-author" placeholder="Book author">
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="smallBtn" onclick="addBook()">Add Book</button>
+        </div>
+
+        <h3>Books List</h3>
+        <div id="adminBookList" aria-live="polite"></div>
+      </div>
+
+      <!-- STUDENTS TAB -->
+      <div id="studentsTab" class="hidden">
+        <h3>Create Student Account</h3>
+        <input id="new-student-username" placeholder="Username">
+        <input id="new-student-pass" placeholder="Password">
+        <input id="new-student-id" placeholder="Student ID">
+        <input id="new-student-course" placeholder="Course">
+        <input id="new-student-year" placeholder="Year & Section">
+        <button onclick="createStudent()">Create Student</button>
+
+        <h3>Students List</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Student ID</th>
+              <th>Course</th>
+              <th>Year/Section</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentList"></tbody>
+        </table>
+      </div>
+
+      <!-- REPORTS TAB -->
+      <div id="reportsTab" class="hidden">
+        <h3>Borrowing History</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Book</th>
+              <th>Author</th>
+              <th>Borrow Date</th>
+              <th>Return Date</th>
+            </tr>
+          </thead>
+          <tbody id="reportList"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STUDENT -->
+    <div id="studentPanel" class="hidden">
+      <h2>Student Panel</h2>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="smallBtn" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- ADDED: Student Stats and Reminder -->
+      <div id="studentStats" style="background:#fff;padding:10px;border-radius:6px;margin-bottom:10px;">
+        <strong>Available Books:</strong> <span id="availableCount">0</span> |
+        <strong>My Borrowed:</strong> <span id="myBorrowedCount">0</span>
+      </div>
+      <p style="color:yellow;font-weight:bold;">
+        ⚠️ Important Notice: You must return all borrowed books before graduation. Failure to do so will result in clearance issues.
+      </p>
+
+      <h3>Available Books</h3>
+      <div id="availableBookList"></div>
+
+      <h3>My Borrowed Books</h3>
+      <div id="myBorrowedList"></div>
+    </div>
+  </div>
+
+  <!-- Firebase compat -->
+  <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBSB5hOCZz5WW2lHKX92eSSoP_c0Q7z6v0",
+      authDomain: "onlineborrowingsystem.firebaseapp.com",
+      projectId: "onlineborrowingsystem",
+      storageBucket: "onlineborrowingsystem.firebasestorage.app",
+      messagingSenderId: "287610428687",
+      appId: "1:287610428687:web:65a191a8011167d681727a",
+      measurementId: "G-BCC8W5QZ2G"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const loginSection = document.getElementById('loginSection');
+    const adminPanel = document.getElementById('adminPanel');
+    const studentPanel = document.getElementById('studentPanel');
+    const adminBookList = document.getElementById('adminBookList');
+    const availableBookList = document.getElementById('availableBookList');
+    const myBorrowedList = document.getElementById('myBorrowedList');
+    const studentList = document.getElementById('studentList');
+    const reportList = document.getElementById('reportList');
+
+    let currentUser = null;
+
+    async function login() {
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      if (!username || !password) { alert('Enter both username and password'); return; }
+
+      try {
+        const q = await db.collection('users').where('username','==',username).where('password','==',password).get();
+        if (q.empty) { alert('Invalid login'); return; }
+        const doc = q.docs[0];
+        currentUser = { id: doc.id, ...doc.data() };
+
+        loginSection.classList.add('hidden');
+        if (currentUser.role === 'admin') {
+          adminPanel.classList.remove('hidden');
+          showTab('booksTab');
+          loadAdminBooks();
+          loadStudents();
+          loadReports();
+          updateAdminStats(); // added
+        } else {
+          studentPanel.classList.remove('hidden');
+          loadAvailableBooks();
+          loadMyBorrowed();
+          updateStudentStats(); // added
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Login failed (see console)');
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      loginSection.classList.remove('hidden');
+      adminPanel.classList.add('hidden');
+      studentPanel.classList.add('hidden');
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+    }
+
+    function showTab(tabId){
+      ['booksTab','studentsTab','reportsTab'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['tabBooks','tabStudents','tabReports'].forEach(id => document.getElementById(id).classList.remove('active'));
+      document.getElementById(tabId).classList.remove('hidden');
+      if(tabId==='booksTab') document.getElementById('tabBooks').classList.add('active');
+      if(tabId==='studentsTab') document.getElementById('tabStudents').classList.add('active');
+      if(tabId==='reportsTab') document.getElementById('tabReports').classList.add('active');
+    }
+
+    async function addBook(){
+      const title = document.getElementById('book-title').value.trim();
+      const author = document.getElementById('book-author').value.trim();
+      if (!title || !author) { alert('Fill both fields'); return; }
+      await db.collection('books').add({ title, author, available: true });
+      document.getElementById('book-title').value='';
+      document.getElementById('book-author').value='';
+      loadAdminBooks();
+      updateAdminStats();
+      if (!adminPanel.classList.contains('hidden')) loadAvailableBooks();
+    }
+
+    async function loadAdminBooks(){
+      adminBookList.innerHTML = '';
+      const snap = await db.collection('books').get();
+      snap.forEach(doc => {
+        const b = doc.data();
+        const div = document.createElement('div');
+        div.className = 'book';
+        div.innerHTML = `
+          <div>
+            <strong>${escapeHtml(b.title)}</strong><br><small>${escapeHtml(b.author)}</small>
+            <div class="muted">${b.available ? 'Available' : 'Borrowed'}</div>
+          </div>
+          <div class="actions">
+            <button onclick="deleteBook('${doc.id}')">Delete</button>
+          </div>
+        `;
+        adminBookList.appendChild(div);
+      });
+    }
+
+    async function deleteBook(id){
+      const snap = await db.collection('books').doc(id).get();
+      if (!snap.exists) { alert('Book not found'); return; }
+      if (!snap.data().available) { alert('Cannot delete a borrowed book'); return; }
+      if (confirm('Delete this book?')) {
+        await db.collection('books').doc(id).delete();
+        loadAdminBooks();
+        updateAdminStats();
+        loadAvailableBooks();
+      }
+    }
+
+    async function createStudent(){
+      const u = document.getElementById('new-student-username').value.trim();
+      const p = document.getElementById('new-student-pass').value.trim();
+      const sid = document.getElementById('new-student-id').value.trim();
+      const c = document.getElementById('new-student-course').value.trim();
+      const y = document.getElementById('new-student-year').value.trim();
+      if (!u || !p) { alert('Enter username & password'); return; }
+      await db.collection('users').add({ username: u, password: p, studentId: sid || '', course: c || '', yearSection: y || '', role: 'student' });
+      alert('Student created');
+      document.getElementById('new-student-username').value = '';
+      document.getElementById('new-student-pass').value = '';
+      document.getElementById('new-student-id').value = '';
+      document.getElementById('new-student-course').value = '';
+      document.getElementById('new-student-year').value = '';
+      loadStudents();
+    }
+
+    async function loadStudents(){
+      studentList.innerHTML = '';
+      const snap = await db.collection('users').where('role','==','student').get();
+      snap.forEach(doc => {
+        const s = doc.data();
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${escapeHtml(s.username)}</td><td>${escapeHtml(s.studentId||'')}</td><td>${escapeHtml(s.course||'')}</td><td>${escapeHtml(s.yearSection||'')}</td><td><button onclick="deleteStudent('${doc.id}')">Delete</button></td>`;
+        studentList.appendChild(tr);
+      });
+    }
+
+    async function deleteStudent(id){
+      if (!confirm('Delete this student account?')) return;
+      await db.collection('users').doc(id).delete();
+      loadStudents();
+    }
+
+    async function loadReports(){
+      reportList.innerHTML = '';
+      const snap = await db.collection('borrowed').orderBy('borrowDate','desc').get();
+      snap.forEach(doc => {
+        const r = doc.data();
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${escapeHtml(r.studentUsername)}</td><td>${escapeHtml(r.title)}</td><td>${escapeHtml(r.author)}</td><td>${escapeHtml(r.borrowDate)}</td><td>${escapeHtml(r.returnDate || '')}</td>`;
+        reportList.appendChild(tr);
+      });
+    }
+
+    async function loadAvailableBooks(){
+      availableBookList.innerHTML = '';
+      const snap = await db.collection('books').where('available','==',true).get();
+      snap.forEach(doc => {
+        const b = doc.data();
+        const div = document.createElement('div');
+        div.className = 'book';
+        div.innerHTML = `<div><strong>${escapeHtml(b.title)}</strong><br><small>${escapeHtml(b.author)}</small></div><div class="actions"><button onclick="borrowBook('${doc.id}')">Borrow</button></div>`;
+        availableBookList.appendChild(div);
+      });
+      updateStudentStats();
+    }
+
+    async function borrowBook(id){
+      if (!currentUser) { alert('Not logged in'); return; }
+      const bookSnap = await db.collection('books').doc(id).get();
+      if (!bookSnap.exists) { alert('Book not found'); return; }
+      const b = bookSnap.data();
+      if (!b.available) { alert('Book not available'); return; }
+
+      await db.collection('borrowed').add({
+        studentUsername: currentUser.username,
+        bookId: id,
+        title: b.title,
+        author: b.author,
+        borrowDate: new Date().toLocaleString(),
+        returnDate: null
+      });
+      await db.collection('books').doc(id).update({ available: false });
+
+      loadAvailableBooks();
+      loadMyBorrowed();
+      loadReports();
+      updateAdminStats();
+      updateStudentStats();
+    }
+
+    async function loadMyBorrowed(){
+      myBorrowedList.innerHTML = '';
+      if (!currentUser) return;
+      const snap = await db.collection('borrowed').where('studentUsername','==',currentUser.username).where('returnDate','==',null).get();
+      snap.forEach(doc => {
+        const r = doc.data();
+        const div = document.createElement('div');
+        div.className = 'book';
+        div.innerHTML = `<div><strong>${escapeHtml(r.title)}</strong><br><small>${escapeHtml(r.author)}</small><br><small>${escapeHtml(r.borrowDate)}</small></div><div class="actions"><button onclick="returnBook('${doc.id}','${r.bookId}')">Return</button></div>`;
+        myBorrowedList.appendChild(div);
+      });
+      updateStudentStats();
+    }
+
+    async function returnBook(borrowId,bookId){
+      await db.collection('borrowed').doc(borrowId).update({ returnDate: new Date().toLocaleString() });
+      await db.collection('books').doc(bookId).update({ available: true });
+      loadAvailableBooks();
+      loadMyBorrowed();
+      loadReports();
+      updateAdminStats();
+      updateStudentStats();
+    }
+
+    // ===== COUNTERS =====
+    async function updateAdminStats() {
+      const snap = await db.collection('books').get();
+      let total = 0, borrowed = 0;
+      snap.forEach(doc => {
+        total++;
+        if (!doc.data().available) borrowed++;
+      });
+      document.getElementById('totalBooks').textContent = total;
+      document.getElementById('borrowedBooks').textContent = borrowed;
+    }
+
+    async function updateStudentStats() {
+      if (!currentUser) return;
+      const availableSnap = await db.collection('books').where('available','==',true).get();
+      const borrowedSnap = await db.collection('borrowed')
+        .where('studentUsername','==',currentUser.username)
+        .where('returnDate','==',null)
+        .get();
+
+      document.getElementById('availableCount').textContent = availableSnap.size;
+      document.getElementById('myBorrowedCount').textContent = borrowedSnap.size;
+    }
+
+    function escapeHtml(str){
+      if (!str) return '';
+      return String(str).replace(/[&<>"'`=\/]/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;','/':'&#x2F;','`':'&#x60;','=':'&#x3D;' })[s]);
+    }
+
+    window.login = login;
+    window.logout = logout;
+    window.addBook = addBook;
+    window.deleteBook = deleteBook;
+    window.createStudent = createStudent;
+    window.deleteStudent = deleteStudent;
+    window.borrowBook = borrowBook;
+    window.returnBook = returnBook;
+    window.showTab = showTab;
+    window.loadReports = loadReports;
+
+    showTab('booksTab');
+  </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
